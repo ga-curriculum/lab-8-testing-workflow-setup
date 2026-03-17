@@ -1,0 +1,68 @@
+# .github/workflows/ai-cd-pipeline.yml — SOLUTION
+# Instructor reference — do not distribute to students.
+
+name: NovaMart AI — CI/CD with Kubernetes
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  ci-cd-pipeline:
+    name: Test, Gate, Build, Deploy
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install Dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r starter/novamart_api/requirements.txt
+          pip install flake8 pytest httpx
+
+      - name: Stage 1 — Linting
+        run: |
+          flake8 --max-line-length=120 --ignore=E501 \
+            starter/novamart_api/ \
+            starter/scripts/
+
+      - name: Stage 2 — Unit Tests
+        run: |
+          pytest starter/tests/test_api.py -v --tb=short
+
+      # Task 4a solution: performance tests
+      - name: Stage 3 — Performance Tests
+        run: |
+          pytest starter/tests/test_performance.py -v --tb=short
+
+      - name: Stage 4 — Model Reliability Gate
+        run: |
+          cd starter && python scripts/verify_metrics.py
+
+      - name: Stage 5 — Build Docker Image
+        if: success()
+        run: |
+          docker build \
+            -t novamart-api:${{ github.sha }} \
+            -t novamart-api:latest \
+            starter/novamart_api/
+
+      # Task 4b solution: K8s deployment (main-only, after all stages pass)
+      - name: Stage 6 — Deploy to Kubernetes
+        if: success() && github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          kubectl apply -f starter/k8s/deployment.yaml
+          kubectl apply -f starter/k8s/service.yaml
+          kubectl rollout status deployment/novamart-api --timeout=120s

@@ -1,0 +1,16 @@
+# k8s/service.yaml — SOLUTION
+apiVersion: v1
+kind: Service
+metadata:
+  name: novamart-api-service
+  labels:
+    app: novamart-api
+spec:
+  selector:
+    app: novamart-api   # Task 2a — must match Deployment pod labels
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80          # Task 2b
+      targetPort: 8000
+  type: NodePort

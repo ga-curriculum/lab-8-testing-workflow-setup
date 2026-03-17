@@ -1,0 +1,95 @@
+# k8s/deployment.yaml
+# NovaMart Recommendation API — Kubernetes Deployment
+# Lab 8: Testing Workflow Setup
+#
+# This file defines the Deployment object that tells Kubernetes how to run the
+# NovaMart API. A Deployment ensures the specified number of Pod replicas is
+# always running and handles rolling updates when a new image is pushed.
+#
+# Apply with:
+#   kubectl apply -f k8s/deployment.yaml
+#
+# Check status with:
+#   kubectl get deployments
+#   kubectl get pods -l app=novamart-api
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: novamart-api
+  labels:
+    app: novamart-api
+    component: recommendation-service
+spec:
+
+  # TODO (Task 1a): Set the replica count to 2.
+  # Running 2 replicas means one pod can fail without any downtime.
+  replicas: # TODO
+
+  selector:
+    matchLabels:
+      app: novamart-api
+
+  strategy:
+    # Rolling update: replace pods one at a time so the service stays live.
+    # maxUnavailable: at most 1 pod can be unavailable during the update.
+    # maxSurge: at most 1 extra pod can exist during the update.
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 1
+
+  template:
+    metadata:
+      labels:
+        app: novamart-api
+
+    spec:
+      containers:
+        - name: novamart-api
+          # TODO (Task 1b): Set the image to novamart-api:latest
+          image: # TODO
+          ports:
+            - containerPort: 8000
+
+          # Resource requests and limits.
+          # Request: guaranteed minimum — the scheduler uses this to place the pod.
+          # Limit:   hard ceiling — exceeding the memory limit causes OOM eviction.
+          # See pod_scaling_events.csv Day 7: the original 512Mi limit caused OOM.
+          # Day 21 data shows stability after tuning to 512Mi request / 1Gi limit.
+          resources:
+            requests:
+              # TODO (Task 1c): Set CPU request to "100m" and memory to "256Mi"
+              cpu: # TODO
+              memory: # TODO
+            limits:
+              # TODO (Task 1c): Set CPU limit to "500m" and memory to "512Mi"
+              # (Students analyse the OOM data in the notebook and will recommend
+              # raising this to 1Gi as a postmortem action item.)
+              cpu: # TODO
+              memory: # TODO
+
+          # Readiness probe: Kubernetes will not send traffic to a pod until this
+          # endpoint returns HTTP 200. Prevents users hitting a pod that is still
+          # loading model weights.
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 5
+
+          # Liveness probe: if this fails 3 times, Kubernetes restarts the pod.
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 3
+
+          env:
+            - name: MODEL_VERSION
+              value: "v1.2.0"
+            - name: ENVIRONMENT
+              value: "production"

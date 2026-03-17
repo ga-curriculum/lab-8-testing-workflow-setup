@@ -1,0 +1,22 @@
+# Exclude data and test artefacts from the Docker image.
+# Including these would make the image unnecessarily large.
+# See lesson troubleshooting: "Docker image too large"
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+.git/
+.github/
+tests/
+data/
+*.csv
+*.jsonl
+*.json
+.env
+.env.*

@@ -1,0 +1,41 @@
+# k8s/hpa.yaml
+# NovaMart Recommendation API — Horizontal Pod Autoscaler
+# Lab 8: Testing Workflow Setup — [STRETCH] Task 5
+#
+# The HPA watches CPU utilisation across all pods in the Deployment.
+# If average CPU > targetCPUUtilizationPercentage, it scales up.
+# If average CPU drops, it scales down (after a cooldown period).
+#
+# This file connects directly to the pod_scaling_events.csv data in the notebook:
+# the HPA at ceiling on Day 14 (replicas == 5, CPU ~65%) is what happens when
+# traffic exceeds the max replicas setting.
+#
+# Apply after deployment.yaml and service.yaml:
+#   kubectl apply -f k8s/hpa.yaml
+#   kubectl get hpa
+
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: novamart-api-hpa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: novamart-api
+
+  # TODO (Task 5 — STRETCH):
+  # Set minReplicas to 2 and maxReplicas to 5.
+  # This matches the HPA configuration visible in pod_scaling_events.csv.
+  minReplicas: # TODO
+  maxReplicas: # TODO
+
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          # Scale up when average CPU across all pods exceeds 60%.
+          # Scale down when it drops below 60% (after stabilisation window).
+          averageUtilizationPercentage: 60

@@ -1,0 +1,36 @@
+# k8s/service.yaml
+# NovaMart Recommendation API — Kubernetes Service
+# Lab 8: Testing Workflow Setup
+#
+# A Service gives the Deployment a stable network endpoint.
+# Without a Service, pods are only reachable by their internal IP addresses,
+# which change every time a pod is restarted.
+#
+# We use NodePort here for Minikube compatibility (no cloud load balancer needed).
+# Access the service locally with:
+#   minikube service novamart-api-service --url
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: novamart-api-service
+  labels:
+    app: novamart-api
+spec:
+  # TODO (Task 2a): Set the selector to route traffic to pods with label app=novamart-api.
+  # This MUST match the labels in deployment.yaml spec.template.metadata.labels.
+  # A mismatch here is the most common cause of "Service not reachable" errors.
+  selector:
+    app: # TODO
+
+  ports:
+    - name: http
+      protocol: TCP
+      # TODO (Task 2b): Set port to 80 (what external clients connect to)
+      # and targetPort to 8000 (what the container listens on).
+      port: # TODO
+      targetPort: # TODO
+
+  # NodePort makes the service reachable from outside the Minikube cluster.
+  # In production (cloud), this would be LoadBalancer.
+  type: NodePort

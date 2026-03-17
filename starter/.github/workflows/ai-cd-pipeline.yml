@@ -1,0 +1,108 @@
+# .github/workflows/ai-cd-pipeline.yml
+# NovaMart AI System — CI/CD Pipeline with Kubernetes Deployment
+# Lab 8: Testing Workflow Setup
+#
+# This workflow extends Lab 7's four-stage CI pipeline with a fifth stage:
+# deploying the validated Docker image to a Kubernetes cluster.
+#
+# Stage 1: Linting          (from Lab 7)
+# Stage 2: Unit Tests        (from Lab 7)
+# Stage 3: Performance Tests (NEW — runs test_performance.py)
+# Stage 4: Model Gate        (from Lab 7)
+# Stage 5: Docker Build      (from Lab 7)
+# Stage 6: K8s Deploy        (NEW — applies deployment.yaml and service.yaml)
+#
+# The deployment stage only runs on pushes to main (not pull requests)
+# and only if all previous stages pass.
+
+name: NovaMart AI — CI/CD with Kubernetes
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  ci-cd-pipeline:
+    name: Test, Gate, Build, Deploy
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install Dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r starter/novamart_api/requirements.txt
+          pip install flake8 pytest httpx
+
+      # ── Stage 1: Linting ────────────────────────────────────────────────────
+      - name: Stage 1 — Linting
+        run: |
+          flake8 --max-line-length=120 --ignore=E501 \
+            starter/novamart_api/ \
+            starter/scripts/
+
+      # ── Stage 2: Unit Tests ─────────────────────────────────────────────────
+      - name: Stage 2 — Unit Tests
+        run: |
+          pytest starter/tests/test_api.py -v --tb=short
+
+      # ── Stage 3: Performance Tests ──────────────────────────────────────────
+      # TODO (Task 4a): Add the performance test step.
+      # Run pytest on starter/tests/test_performance.py.
+      # Use the same flags as Stage 2 (-v --tb=short).
+      # This stage validates the API meets p99 latency and error rate SLOs
+      # BEFORE the model gate and Docker build.
+      - name: Stage 3 — Performance Tests
+        run: |
+          # TODO: add pytest command for test_performance.py
+          echo "Performance tests not yet configured"
+
+      # ── Stage 4: Model Reliability Gate ─────────────────────────────────────
+      - name: Stage 4 — Model Reliability Gate
+        run: |
+          cd starter && python scripts/verify_metrics.py
+
+      # ── Stage 5: Docker Build ────────────────────────────────────────────────
+      - name: Stage 5 — Build Docker Image
+        if: success()
+        run: |
+          docker build \
+            -t novamart-api:${{ github.sha }} \
+            -t novamart-api:latest \
+            starter/novamart_api/
+
+      # ── Stage 6: Kubernetes Deployment ──────────────────────────────────────
+      # TODO (Task 4b): Add the Kubernetes deployment step.
+      #
+      # This step should:
+      #   - Only run on pushes to main (not pull requests)
+      #   - Only run if all previous stages passed (if: success())
+      #   - Apply starter/k8s/deployment.yaml
+      #   - Apply starter/k8s/service.yaml
+      #   - Run `kubectl rollout status deployment/novamart-api --timeout=120s`
+      #     to wait for the rolling update to complete
+      #
+      # For Minikube (local lab): the kubectl command targets the local cluster.
+      # In a real cloud environment, this step would first configure kubectl
+      # with cluster credentials from GitHub Secrets (KUBECONFIG).
+      #
+      # Condition hint:
+      #   if: success() && github.ref == 'refs/heads/main' && github.event_name == 'push'
+      - name: Stage 6 — Deploy to Kubernetes
+        # TODO: add correct if condition
+        if: false
+        run: |
+          # TODO: add kubectl apply commands and rollout status check
+          echo "Kubernetes deployment not yet configured"
